@@ -11,3 +11,10 @@
 10 verbose logfile C:\Users\arthur.vaz\Downloads\DEV\IDAL\apps\web\.npm-cache\_logs\2026-01-23T15_02_14_933Z-debug-0.log
 11 silly logfile start cleaning logs, removing 1 files
 12 silly logfile done cleaning log files
+13 verbose cwd C:\Users\arthur.vaz\Downloads\DEV\IDAL\apps\web
+14 verbose os Windows_NT 10.0.26100
+15 verbose node v22.21.0
+16 verbose npm  v11.5.2
+17 verbose exit 1
+18 verbose code 1
+19 error A complete log of this run can be found in: C:\Users\arthur.vaz\Downloads\DEV\IDAL\apps\web\.npm-cache\_logs\2026-01-23T15_02_14_933Z-debug-0.log
