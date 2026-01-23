@@ -81,6 +81,21 @@ export function LoginForm(): JSX.Element {
       <Button type="submit" variant="primary" disabled={mutation.isPending}>
         {mutation.isPending ? t("auth.loading") : t("auth.loginButton")}
       </Button>
+      <Button
+        type="button"
+        variant="secondary"
+        className="button-full button-microsoft"
+        onClick={() => router.push("/sso/microsoft")}
+      >
+        <span className="microsoft-icon" aria-hidden="true">
+          <span className="microsoft-square microsoft-red" />
+          <span className="microsoft-square microsoft-green" />
+          <span className="microsoft-square microsoft-blue" />
+          <span className="microsoft-square microsoft-yellow" />
+        </span>
+        <span>{t("auth.ssoButton")}</span>
+      </Button>
+      <small>{t("auth.ssoHelper")}</small>
     </form>
   );
 }
