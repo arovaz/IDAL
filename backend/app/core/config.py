@@ -11,6 +11,13 @@ class Settings:
         self.storage_dir = os.getenv("STORAGE_DIR", "storage")
         self.admin_email = os.getenv("ADMIN_EMAIL", "")
         self.admin_password = os.getenv("ADMIN_PASSWORD", "")
+        self.cors_origins = self._parse_cors_origins(os.getenv("CORS_ORIGINS", ""))
+
+    @staticmethod
+    def _parse_cors_origins(value: str) -> list[str]:
+        if not value:
+            return []
+        return [origin.strip() for origin in value.split(",") if origin.strip()]
 
 
 settings = Settings()

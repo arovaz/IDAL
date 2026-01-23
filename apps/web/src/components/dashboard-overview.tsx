@@ -271,6 +271,8 @@ export function DashboardOverview(): JSX.Element {
   const parameters: Parameter[] = data.parameters;
   const isLoading: boolean = dashboardQuery.isLoading;
   const hasError: boolean = dashboardQuery.isError;
+  const errorMessage: string | null =
+    dashboardQuery.error instanceof Error ? dashboardQuery.error.message : null;
   const subEnterpriseOptions: SubEnterprise[] = filterSubEnterprises({
     subEnterprises,
     selectedEnterpriseId,
@@ -371,6 +373,7 @@ export function DashboardOverview(): JSX.Element {
       <ErrorState
         title={t("general.error")}
         subtitle={t("dashboard.subtitle")}
+        details={errorMessage ?? undefined}
         actionLabel={t("general.retry")}
         onRetry={() => dashboardQuery.refetch()}
       />
