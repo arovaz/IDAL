@@ -59,7 +59,22 @@ export function ConditionList(): JSX.Element {
   const [searchValue, setSearchValue] = useState<string>("");
   const form = useForm<ConditionFormValues>({
     resolver: zodResolver(conditionSchema),
-    defaultValues: { enterpriseId: "", title: "", description: "", phase: "", dueDate: "", status: "active" }
+    defaultValues: {
+      enterpriseId: "",
+      title: "",
+      description: "",
+      deadline: "",
+      cycle: "",
+      startDate: "",
+      notes: "",
+      type: "",
+      phase: "",
+      dueDate: "",
+      status: "active",
+      deliveryType: "",
+      theme: "",
+      category: ""
+    }
   });
   const listQuery = useQuery<ConditionListResult>({
     queryKey: ["conditions", "enterprises"],
@@ -78,9 +93,17 @@ export function ConditionList(): JSX.Element {
         enterpriseId: values.enterpriseId,
         title: values.title,
         description: values.description,
+        deadline: values.deadline,
+        cycle: values.cycle,
+        startDate: values.startDate,
+        notes: values.notes,
+        type: values.type,
         phase: values.phase,
         dueDate: values.dueDate,
-        status: values.status
+        status: values.status,
+        deliveryType: values.deliveryType,
+        theme: values.theme,
+        category: values.category
       });
     },
     onSuccess: () => {
@@ -111,12 +134,8 @@ export function ConditionList(): JSX.Element {
       deleteMutation.mutate(conditionId);
     }
   };
-  if (listQuery.isLoading) {
-    return <LoadingState label={t("general.loading")} />;
-  }
-  if (listQuery.isError) {
-    return <ErrorState title={t("general.error")} actionLabel={t("general.retry")} onRetry={() => listQuery.refetch()} />;
-  }
+  const isLoading: boolean = listQuery.isLoading;
+  const hasError: boolean = listQuery.isError;
   const conditions: Condition[] = listQuery.data?.conditions ?? [];
   const enterprises: Enterprise[] = listQuery.data?.enterprises ?? [];
   const enterpriseLookup = new Map<string, string>(enterprises.map((enterprise: Enterprise) => [enterprise.id, enterprise.name]));
@@ -184,6 +203,18 @@ export function ConditionList(): JSX.Element {
           <FormField label={t("conditions.form.description")} htmlFor="description" hint={t("general.optional")}>
             <textarea id="description" rows={3} {...form.register("description")} />
           </FormField>
+          <FormField label={t("conditions.form.deadline")} htmlFor="deadline" hint={t("general.optional")}>
+            <input id="deadline" type="text" {...form.register("deadline")} />
+          </FormField>
+          <FormField label={t("conditions.form.cycle")} htmlFor="cycle" hint={t("general.optional")}>
+            <input id="cycle" type="text" {...form.register("cycle")} />
+          </FormField>
+          <FormField label={t("conditions.form.startDate")} htmlFor="startDate" hint={t("general.optional")}>
+            <input id="startDate" type="date" {...form.register("startDate")} />
+          </FormField>
+          <FormField label={t("conditions.form.type")} htmlFor="type" hint={t("general.optional")}>
+            <input id="type" type="text" {...form.register("type")} />
+          </FormField>
           <FormField label={t("conditions.form.phase")} htmlFor="phase" hint={t("general.optional")}>
             <input id="phase" type="text" {...form.register("phase")} />
           </FormField>
@@ -196,6 +227,18 @@ export function ConditionList(): JSX.Element {
               <option value="completed">{t("status.completed")}</option>
               <option value="inactive">{t("status.inactive")}</option>
             </select>
+          </FormField>
+          <FormField label={t("conditions.form.deliveryType")} htmlFor="deliveryType" hint={t("general.optional")}>
+            <input id="deliveryType" type="text" {...form.register("deliveryType")} />
+          </FormField>
+          <FormField label={t("conditions.form.theme")} htmlFor="theme" hint={t("general.optional")}>
+            <input id="theme" type="text" {...form.register("theme")} />
+          </FormField>
+          <FormField label={t("conditions.form.category")} htmlFor="category" hint={t("general.optional")}>
+            <input id="category" type="text" {...form.register("category")} />
+          </FormField>
+          <FormField label={t("conditions.form.notes")} htmlFor="notes" hint={t("general.optional")}>
+            <textarea id="notes" rows={3} {...form.register("notes")} />
           </FormField>
           <Button type="submit" variant="primary" disabled={createMutation.isPending}>
             {createMutation.isPending ? t("general.loading") : t("conditions.form.save")}
@@ -213,7 +256,13 @@ export function ConditionList(): JSX.Element {
               onChange={handleSearchChange}
             />
           </FormField>
-          {rows.length > 0 ? <DataTable columns={columns} rows={rows} /> : <EmptyState title={t("conditions.list.empty")} />}
+          {isLoading ? <LoadingState label={t("general.loading")} /> : null}
+          {hasError ? (
+            <ErrorState title={t("general.error")} actionLabel={t("general.retry")} onRetry={() => listQuery.refetch()} />
+          ) : null}
+          {!isLoading && !hasError ? (
+            rows.length > 0 ? <DataTable columns={columns} rows={rows} /> : <EmptyState title={t("conditions.list.empty")} />
+          ) : null}
         </div>
       </SectionCard>
     </div>

@@ -106,12 +106,8 @@ export function EnterpriseList(): JSX.Element {
       deleteMutation.mutate(enterpriseId);
     }
   };
-  if (listQuery.isLoading) {
-    return <LoadingState label={t("general.loading")} />;
-  }
-  if (listQuery.isError) {
-    return <ErrorState title={t("general.error")} actionLabel={t("general.retry")} onRetry={() => listQuery.refetch()} />;
-  }
+  const isLoading: boolean = listQuery.isLoading;
+  const hasError: boolean = listQuery.isError;
   const enterprises: Enterprise[] = listQuery.data?.enterprises ?? [];
   const normalizedSearch: string = searchValue.trim().toLowerCase();
   const filteredEnterprises: Enterprise[] = normalizedSearch
@@ -218,7 +214,13 @@ export function EnterpriseList(): JSX.Element {
               onChange={handleSearchChange}
             />
           </FormField>
-          {rows.length > 0 ? <DataTable columns={columns} rows={rows} /> : <EmptyState title={t("enterprises.list.empty")} />}
+          {isLoading ? <LoadingState label={t("general.loading")} /> : null}
+          {hasError ? (
+            <ErrorState title={t("general.error")} actionLabel={t("general.retry")} onRetry={() => listQuery.refetch()} />
+          ) : null}
+          {!isLoading && !hasError ? (
+            rows.length > 0 ? <DataTable columns={columns} rows={rows} /> : <EmptyState title={t("enterprises.list.empty")} />
+          ) : null}
         </div>
       </SectionCard>
     </div>

@@ -25,11 +25,27 @@ export function SideNav(): JSX.Element {
         <span className="brand-subtitle">{t("app.subtitle")}</span>
       </header>
       <nav>
-        {navigationItems.map((item: (typeof navigationItems)[number]) => (
-          <Link key={item.href} href={item.href} data-active={pathname === item.href}>
-            {t(item.labelKey)}
-          </Link>
-        ))}
+        {navigationItems.map((item: (typeof navigationItems)[number]) => {
+          if (item.type === "group") {
+            return (
+              <div key={item.labelKey} className="nav-group">
+                <span className="nav-group-title">{t(item.labelKey)}</span>
+                <div className="nav-subnav">
+                  {item.children.map((child) => (
+                    <Link key={child.href} href={child.href} data-active={pathname === child.href}>
+                      {t(child.labelKey)}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          }
+          return (
+            <Link key={item.href} href={item.href} data-active={pathname === item.href}>
+              {t(item.labelKey)}
+            </Link>
+          );
+        })}
       </nav>
       <div style={{ marginTop: "auto", paddingTop: "32px" }}>
         <Button type="button" variant="ghost" onClick={handleSignOut}>

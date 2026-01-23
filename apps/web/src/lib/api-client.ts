@@ -2,6 +2,9 @@ import { httpClient } from "@/lib/http-client";
 import type { Condition } from "@/types/condition";
 import type { ConditionDocument } from "@/types/condition-document";
 import type { Enterprise } from "@/types/enterprise";
+import type { Parameter } from "@/types/parameter";
+import type { Point } from "@/types/point";
+import type { PointParameter } from "@/types/point-parameter";
 import type { SubEnterprise } from "@/types/sub-enterprise";
 import type { User } from "@/types/user";
 
@@ -80,9 +83,17 @@ interface ConditionInput {
   enterpriseId: string;
   title: string;
   description?: string;
+  deadline?: string;
+  cycle?: string;
+  startDate?: string;
+  notes?: string;
+  type?: string;
   phase?: string;
   dueDate?: string;
   status?: "active" | "completed" | "inactive";
+  deliveryType?: string;
+  theme?: string;
+  category?: string;
 }
 
 interface ConditionApiResponse {
@@ -114,6 +125,53 @@ interface ConditionDocumentApiResponse {
   uploaded_at: string;
 }
 
+interface PointInput {
+  enterpriseId: string;
+  subEnterpriseId?: string;
+  name: string;
+  startDate?: string;
+  endDate?: string;
+  frequency?: string;
+  reportPeriod?: string;
+}
+
+interface PointApiResponse {
+  id_ponto: string;
+  id_emp: string;
+  sub_emp_id: string | null;
+  nome_ponto: string | null;
+  data_inicio_monitoramento: string | null;
+  data_fim_monitoramento: string | null;
+  frequencia_coleta: number | null;
+  periodicidade_relatorio: number | null;
+}
+
+interface ParameterApiResponse {
+  id_parametro: string;
+  parametro: string | null;
+  classe: string | null;
+  valor: number | null;
+  unidade: string | null;
+  sinal: string | null;
+  condicao: string | null;
+  valor_condicao: number | null;
+}
+
+interface RegParameterInput {
+  pointId: string;
+  parameterIds: string[];
+}
+
+interface RegParameterApiResponse {
+  id_reg_parametro: string;
+  id_ponto: string;
+  id_parametro: string;
+  parametro: string;
+  classe: string | null;
+  valor: number;
+  unidade: string;
+}
+
 interface ApiClient {
   registerUser: (input: RegisterInput) => Promise<User>;
   loginUser: (input: LoginInput) => Promise<{ accessToken: string; tokenType: string }>;
@@ -132,6 +190,10 @@ interface ApiClient {
   deleteCondition: (token: string, conditionId: string) => Promise<void>;
   listConditionDocuments: (token: string, conditionId: string) => Promise<ConditionDocument[]>;
   uploadConditionDocument: (token: string, conditionId: string, file: File) => Promise<ConditionDocument>;
+  createPoint: (token: string, input: PointInput) => Promise<Point>;
+  listParameters: (token: string, filters?: { classe?: string; parametro?: string }) => Promise<Parameter[]>;
+  listPointParameters: (token: string, pointId: string) => Promise<PointParameter[]>;
+  createPointParameters: (token: string, input: RegParameterInput) => Promise<PointParameter[]>;
 }
 
 function buildUrl(path: string): string {
@@ -205,9 +267,17 @@ function mapConditionResponse(input: ConditionApiResponse): Condition {
     enterpriseId: input.id_emp,
     title: input.item ?? "",
     description: input.descricao_cond,
+    deadline: input.prazo_cond,
+    cycle: input.ciclo_cond,
+    startDate: input.data_inicio,
+    notes: input.obs_cond,
+    type: input.tipo_cond,
     phase: input.fase_cond,
     dueDate: input.vencimento_cond,
     status: mapConditionStatus(input.status_cond ?? ""),
+    deliveryType: input.tipo_entrega,
+    theme: input.tema,
+    category: input.categoria,
     createdAt: input.modificado_em ?? "",
     updatedAt: input.modificado_em ?? ""
   };
@@ -222,6 +292,44 @@ function mapConditionDocumentResponse(input: ConditionDocumentApiResponse): Cond
     storagePath: input.storage_path,
     uploadedById: input.uploaded_by_id,
     uploadedAt: input.uploaded_at
+  };
+}
+
+function mapPointResponse(input: PointApiResponse): Point {
+  return {
+    id: input.id_ponto,
+    enterpriseId: input.id_emp,
+    subEnterpriseId: input.sub_emp_id,
+    name: input.nome_ponto ?? "",
+    startDate: input.data_inicio_monitoramento,
+    endDate: input.data_fim_monitoramento,
+    frequency: input.frequencia_coleta,
+    reportPeriod: input.periodicidade_relatorio
+  };
+}
+
+function mapParameterResponse(input: ParameterApiResponse): Parameter {
+  return {
+    id: input.id_parametro,
+    name: input.parametro ?? "",
+    className: input.classe,
+    value: input.valor,
+    unit: input.unidade,
+    sign: input.sinal,
+    condition: input.condicao,
+    conditionValue: input.valor_condicao
+  };
+}
+
+function mapPointParameterResponse(input: RegParameterApiResponse): PointParameter {
+  return {
+    id: input.id_reg_parametro,
+    pointId: input.id_ponto,
+    parameterId: input.id_parametro,
+    name: input.parametro,
+    className: input.classe,
+    value: input.valor,
+    unit: input.unidade
   };
 }
 
@@ -261,11 +369,39 @@ function buildConditionPayload(input: Partial<ConditionInput>): Record<string, u
     id_emp: input.enterpriseId,
     item: input.title,
     descricao_cond: input.description,
+    prazo_cond: input.deadline,
+    ciclo_cond: input.cycle,
+    data_inicio: input.startDate,
+    obs_cond: input.notes,
+    tipo_cond: input.type,
     fase_cond: input.phase,
     vencimento_cond: input.dueDate,
-    status_cond: input.status ? mapConditionStatusToApi(input.status) : undefined
+    status_cond: input.status ? mapConditionStatusToApi(input.status) : undefined,
+    tipo_entrega: input.deliveryType,
+    tema: input.theme,
+    categoria: input.category
   };
   return filterUndefinedFields(payload);
+}
+
+function buildPointPayload(input: Partial<PointInput>): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    nome_ponto: input.name,
+    data_inicio_monitoramento: getOptionalValue(input.startDate),
+    data_fim_monitoramento: getOptionalValue(input.endDate),
+    frequencia_coleta: getOptionalValue(input.frequency),
+    periodicidade_relatorio: getOptionalValue(input.reportPeriod),
+    id_emp: input.enterpriseId,
+    sub_emp_id: getOptionalValue(input.subEnterpriseId)
+  };
+  return filterUndefinedFields(payload);
+}
+
+function buildRegParameterPayload(input: RegParameterInput): Record<string, unknown> {
+  return {
+    id_ponto: input.pointId,
+    parametro_ids: input.parameterIds
+  };
 }
 
 const apiClient: ApiClient = {
@@ -416,6 +552,48 @@ const apiClient: ApiClient = {
       body
     });
     return mapConditionDocumentResponse(response);
+  },
+  createPoint: async (token: string, input: PointInput): Promise<Point> => {
+    const response: PointApiResponse = await httpClient.executeJsonRequest<PointApiResponse>({
+      url: buildUrl("/pontos-coleta/"),
+      method: "POST",
+      token,
+      body: buildPointPayload(input)
+    });
+    return mapPointResponse(response);
+  },
+  listParameters: async (token: string, filters?: { classe?: string; parametro?: string }): Promise<Parameter[]> => {
+    const params = new URLSearchParams();
+    if (filters?.classe) {
+      params.append("classe", filters.classe);
+    }
+    if (filters?.parametro) {
+      params.append("parametro", filters.parametro);
+    }
+    const query: string = params.toString();
+    const response: ParameterApiResponse[] = await httpClient.executeJsonRequest<ParameterApiResponse[]>({
+      url: buildUrl(`/parametros/${query ? `?${query}` : ""}`),
+      method: "GET",
+      token
+    });
+    return response.map(mapParameterResponse);
+  },
+  listPointParameters: async (token: string, pointId: string): Promise<PointParameter[]> => {
+    const response: RegParameterApiResponse[] = await httpClient.executeJsonRequest<RegParameterApiResponse[]>({
+      url: buildUrl(`/reg-parametros/?ponto_id=${pointId}`),
+      method: "GET",
+      token
+    });
+    return response.map(mapPointParameterResponse);
+  },
+  createPointParameters: async (token: string, input: RegParameterInput): Promise<PointParameter[]> => {
+    const response: RegParameterApiResponse[] = await httpClient.executeJsonRequest<RegParameterApiResponse[]>({
+      url: buildUrl("/reg-parametros/"),
+      method: "POST",
+      token,
+      body: buildRegParameterPayload(input)
+    });
+    return response.map(mapPointParameterResponse);
   }
 };
 

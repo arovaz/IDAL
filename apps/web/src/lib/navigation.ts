@@ -1,13 +1,29 @@
-interface NavigationItem {
+interface NavigationLink {
+  type: "link";
   labelKey: string;
   href: string;
 }
 
+interface NavigationGroup {
+  type: "group";
+  labelKey: string;
+  children: NavigationLink[];
+}
+
+type NavigationItem = NavigationLink | NavigationGroup;
+
 const navigationItems: NavigationItem[] = [
-  { labelKey: "nav.dashboard", href: "/dashboard" },
-  { labelKey: "nav.enterprises", href: "/empreendimentos" },
-  { labelKey: "nav.conditions", href: "/condicionantes" },
-  { labelKey: "nav.profile", href: "/profile" }
+  { type: "link", labelKey: "nav.dashboard", href: "/dashboard" },
+  {
+    type: "group",
+    labelKey: "nav.registers",
+    children: [
+      { type: "link", labelKey: "nav.enterprises", href: "/empreendimentos" },
+      { type: "link", labelKey: "nav.conditions", href: "/condicionantes" },
+      { type: "link", labelKey: "nav.points", href: "/pontos" }
+    ]
+  },
+  { type: "link", labelKey: "nav.profile", href: "/profile" }
 ];
 
 export { navigationItems };
