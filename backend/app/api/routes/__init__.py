@@ -1,0 +1,14 @@
+from fastapi import APIRouter
+
+from app.api.routes import alerts, auth, condicionantes, enterprises, health, laudos, plans, sub_empreendimentos, users
+
+api_router = APIRouter()
+api_router.include_router(health.router)
+api_router.include_router(auth.router)
+api_router.include_router(users.router)
+api_router.include_router(enterprises.router)
+api_router.include_router(condicionantes.router)
+api_router.include_router(sub_empreendimentos.router)
+api_router.include_router(alerts.router)
+api_router.include_router(plans.router)
+api_router.include_router(laudos.router)

@@ -1,0 +1,12 @@
+INFO:     127.0.0.1:57857 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57859 - "POST /api/auth/register HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57860 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57861 - "POST /api/empreendimentos/ HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57862 - "GET /api/empreendimentos/ HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57863 - "GET /api/empreendimentos/622d4359-d63a-4af7-913e-588fa3d44184 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57864 - "PATCH /api/empreendimentos/622d4359-d63a-4af7-913e-588fa3d44184 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57865 - "POST /api/condicionantes/ HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57866 - "GET /api/condicionantes/?empreendimento_id=622d4359-d63a-4af7-913e-588fa3d44184 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57867 - "PATCH /api/condicionantes/8f28bd1c-19fd-4f88-8f5b-f3f921213d21 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57868 - "DELETE /api/condicionantes/8f28bd1c-19fd-4f88-8f5b-f3f921213d21 HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:57869 - "DELETE /api/empreendimentos/622d4359-d63a-4af7-913e-588fa3d44184 HTTP/1.1" 204 No Content
