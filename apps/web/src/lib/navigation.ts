@@ -23,6 +23,7 @@ const navigationItems: NavigationItem[] = [
       { type: "link", labelKey: "nav.points", href: "/pontos" }
     ]
   },
+  { type: "link", labelKey: "nav.actionPlans", href: "/planos-acao" },
   { type: "link", labelKey: "nav.profile", href: "/profile" }
 ];
 

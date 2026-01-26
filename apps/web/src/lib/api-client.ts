@@ -2,7 +2,9 @@ import { httpClient } from "@/lib/http-client";
 import type { Condition } from "@/types/condition";
 import type { ConditionDocument } from "@/types/condition-document";
 import type { Enterprise } from "@/types/enterprise";
+import type { FollowUp } from "@/types/follow-up";
 import type { Parameter } from "@/types/parameter";
+import type { PlanAction, PlanCriticality, PlanStatus } from "@/types/plan-action";
 import type { Point } from "@/types/point";
 import type { PointParameter } from "@/types/point-parameter";
 import type { SubEnterprise } from "@/types/sub-enterprise";
@@ -125,6 +127,51 @@ interface ConditionDocumentApiResponse {
   uploaded_at: string;
 }
 
+interface PlanActionInput {
+  enterpriseId: string;
+  subject: string;
+  responsible: string;
+  status: PlanStatus;
+  startDate: string;
+  description?: string;
+  step?: string;
+  dueDate?: string;
+  conclusionDate?: string;
+  justification?: string;
+  notes?: string;
+  criticality?: PlanCriticality;
+}
+
+interface PlanActionApiResponse {
+  id_plan_acao: number;
+  id_emp: string;
+  assunto: string | null;
+  descricao: string | null;
+  responsavel: string | null;
+  etapa: string | null;
+  status_plan_acao: string | null;
+  dt_ini_acao: string | null;
+  dt_prev_acao: string | null;
+  dt_conclusao: string | null;
+  justificativa: string | null;
+  status_jus: string | null;
+  obd_plan_acao: string | null;
+  id_flow_up: number | null;
+  criticidade: string | null;
+}
+
+interface FollowUpInput {
+  description: string;
+  registeredAt?: string;
+}
+
+interface FollowUpApiResponse {
+  id_acompanhamento: number;
+  id_plan_acao: number;
+  acompanhamento: string | null;
+  dt_registro: string | null;
+}
+
 interface PointInput {
   enterpriseId: string;
   subEnterpriseId?: string;
@@ -190,6 +237,21 @@ interface ApiClient {
   deleteCondition: (token: string, conditionId: string) => Promise<void>;
   listConditionDocuments: (token: string, conditionId: string) => Promise<ConditionDocument[]>;
   uploadConditionDocument: (token: string, conditionId: string, file: File) => Promise<ConditionDocument>;
+  listActionPlans: (
+    token: string,
+    filters?: {
+      enterpriseId?: string;
+      costCenter?: string;
+      subject?: string;
+      status?: string;
+      completedFrom?: string;
+      completedTo?: string;
+    }
+  ) => Promise<PlanAction[]>;
+  createActionPlan: (token: string, input: PlanActionInput) => Promise<PlanAction>;
+  updateActionPlan: (token: string, planId: number, input: Partial<PlanActionInput>) => Promise<PlanAction>;
+  listActionPlanFollowUps: (token: string, planId: number) => Promise<FollowUp[]>;
+  createActionPlanFollowUp: (token: string, planId: number, input: FollowUpInput) => Promise<FollowUp>;
   createPoint: (token: string, input: PointInput) => Promise<Point>;
   listParameters: (token: string, filters?: { classe?: string; parametro?: string }) => Promise<Parameter[]>;
   listPointParameters: (token: string, pointId: string) => Promise<PointParameter[]>;
@@ -295,6 +357,49 @@ function mapConditionDocumentResponse(input: ConditionDocumentApiResponse): Cond
   };
 }
 
+function mapPlanStatus(status: string | null): PlanStatus {
+  if (status === "Atrasado" || status === "Finalizado" || status === "Sem data prevista") {
+    return status;
+  }
+  return "Andamento";
+}
+
+function mapPlanCriticality(value: string | null): PlanCriticality | null {
+  if (value === "Baixo" || value === "M\u00e9dio" || value === "Alto") {
+    return value;
+  }
+  return null;
+}
+
+function mapPlanActionResponse(input: PlanActionApiResponse): PlanAction {
+  return {
+    id: input.id_plan_acao,
+    enterpriseId: input.id_emp,
+    subject: input.assunto ?? "",
+    description: input.descricao,
+    responsible: input.responsavel ?? "",
+    step: input.etapa,
+    status: mapPlanStatus(input.status_plan_acao),
+    startDate: input.dt_ini_acao ?? "",
+    dueDate: input.dt_prev_acao,
+    conclusionDate: input.dt_conclusao,
+    justification: input.justificativa,
+    statusJustification: input.status_jus,
+    notes: input.obd_plan_acao,
+    followUpId: input.id_flow_up,
+    criticality: mapPlanCriticality(input.criticidade)
+  };
+}
+
+function mapFollowUpResponse(input: FollowUpApiResponse): FollowUp {
+  return {
+    id: input.id_acompanhamento,
+    planId: input.id_plan_acao,
+    description: input.acompanhamento,
+    registeredAt: input.dt_registro
+  };
+}
+
 function mapPointResponse(input: PointApiResponse): Point {
   return {
     id: input.id_ponto,
@@ -380,6 +485,32 @@ function buildConditionPayload(input: Partial<ConditionInput>): Record<string, u
     tipo_entrega: input.deliveryType,
     tema: input.theme,
     categoria: input.category
+  };
+  return filterUndefinedFields(payload);
+}
+
+function buildPlanActionPayload(input: Partial<PlanActionInput>): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    id_emp: input.enterpriseId,
+    assunto: input.subject,
+    descricao: input.description,
+    responsavel: input.responsible,
+    etapa: input.step,
+    status_plan_acao: input.status,
+    dt_ini_acao: getOptionalValue(input.startDate),
+    dt_prev_acao: getOptionalValue(input.dueDate),
+    dt_conclusao: getOptionalValue(input.conclusionDate),
+    justificativa: input.justification,
+    obd_plan_acao: input.notes,
+    criticidade: input.criticality
+  };
+  return filterUndefinedFields(payload);
+}
+
+function buildFollowUpPayload(input: FollowUpInput): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    acompanhamento: input.description,
+    dt_registro: getOptionalValue(input.registeredAt)
   };
   return filterUndefinedFields(payload);
 }
@@ -552,6 +683,79 @@ const apiClient: ApiClient = {
       body
     });
     return mapConditionDocumentResponse(response);
+  },
+  listActionPlans: async (
+    token: string,
+    filters?: {
+      enterpriseId?: string;
+      costCenter?: string;
+      subject?: string;
+      status?: string;
+      completedFrom?: string;
+      completedTo?: string;
+    }
+  ): Promise<PlanAction[]> => {
+    const params = new URLSearchParams();
+    if (filters?.enterpriseId) {
+      params.append("empreendimento_id", filters.enterpriseId);
+    }
+    if (filters?.costCenter) {
+      params.append("centro_custo", filters.costCenter);
+    }
+    if (filters?.subject) {
+      params.append("assunto", filters.subject);
+    }
+    if (filters?.status) {
+      params.append("status_plan_acao", filters.status);
+    }
+    if (filters?.completedFrom) {
+      params.append("dt_conclusao_inicio", filters.completedFrom);
+    }
+    if (filters?.completedTo) {
+      params.append("dt_conclusao_fim", filters.completedTo);
+    }
+    const query: string = params.toString();
+    const response: PlanActionApiResponse[] = await httpClient.executeJsonRequest<PlanActionApiResponse[]>({
+      url: buildUrl(`/planos/${query ? `?${query}` : ""}`),
+      method: "GET",
+      token
+    });
+    return response.map(mapPlanActionResponse);
+  },
+  createActionPlan: async (token: string, input: PlanActionInput): Promise<PlanAction> => {
+    const response: PlanActionApiResponse = await httpClient.executeJsonRequest<PlanActionApiResponse>({
+      url: buildUrl("/planos/"),
+      method: "POST",
+      token,
+      body: buildPlanActionPayload(input)
+    });
+    return mapPlanActionResponse(response);
+  },
+  updateActionPlan: async (token: string, planId: number, input: Partial<PlanActionInput>): Promise<PlanAction> => {
+    const response: PlanActionApiResponse = await httpClient.executeJsonRequest<PlanActionApiResponse>({
+      url: buildUrl(`/planos/${planId}`),
+      method: "PATCH",
+      token,
+      body: buildPlanActionPayload(input)
+    });
+    return mapPlanActionResponse(response);
+  },
+  listActionPlanFollowUps: async (token: string, planId: number): Promise<FollowUp[]> => {
+    const response: FollowUpApiResponse[] = await httpClient.executeJsonRequest<FollowUpApiResponse[]>({
+      url: buildUrl(`/planos/${planId}/follow-ups`),
+      method: "GET",
+      token
+    });
+    return response.map(mapFollowUpResponse);
+  },
+  createActionPlanFollowUp: async (token: string, planId: number, input: FollowUpInput): Promise<FollowUp> => {
+    const response: FollowUpApiResponse = await httpClient.executeJsonRequest<FollowUpApiResponse>({
+      url: buildUrl(`/planos/${planId}/follow-ups`),
+      method: "POST",
+      token,
+      body: buildFollowUpPayload(input)
+    });
+    return mapFollowUpResponse(response);
   },
   createPoint: async (token: string, input: PointInput): Promise<Point> => {
     const response: PointApiResponse = await httpClient.executeJsonRequest<PointApiResponse>({

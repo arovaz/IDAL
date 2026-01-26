@@ -28,3 +28,4 @@ class Enterprise(Base):
 
     condicionantes = relationship("Condicionante", back_populates="enterprise", cascade="all, delete-orphan")
     sub_empreendimentos = relationship("SubEmpreendimento", back_populates="enterprise", cascade="all, delete-orphan")
+    planos_acao = relationship("PlanoAcao", back_populates="enterprise", cascade="all, delete-orphan")
