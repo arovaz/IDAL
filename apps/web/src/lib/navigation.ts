@@ -20,6 +20,7 @@ const navigationItems: NavigationItem[] = [
     children: [
       { type: "link", labelKey: "nav.enterprises", href: "/empreendimentos" },
       { type: "link", labelKey: "nav.conditions", href: "/condicionantes" },
+      { type: "link", labelKey: "nav.transporters", href: "/transportadoras" },
       { type: "link", labelKey: "nav.points", href: "/pontos" }
     ]
   },

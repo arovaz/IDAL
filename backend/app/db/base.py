@@ -11,3 +11,4 @@ from app.models.ponto import PontoColeta  # noqa: F401
 from app.models.reg_parametro import RegistroParametro  # noqa: F401
 from app.models.plan_acao import PlanoAcao  # noqa: F401
 from app.models.follow_up import FollowUp  # noqa: F401
+from app.models.transportadora import Transportadora  # noqa: F401

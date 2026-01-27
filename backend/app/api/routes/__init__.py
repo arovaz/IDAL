@@ -12,6 +12,7 @@ from app.api.routes import (
     pontos,
     reg_parametros,
     sub_empreendimentos,
+    transportadoras,
     users,
 )
 
@@ -28,3 +29,4 @@ api_router.include_router(reg_parametros.router)
 api_router.include_router(alerts.router)
 api_router.include_router(plans.router)
 api_router.include_router(laudos.router)
+api_router.include_router(transportadoras.router)

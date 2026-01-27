@@ -8,6 +8,7 @@ import type { PlanAction, PlanCriticality, PlanStatus } from "@/types/plan-actio
 import type { Point } from "@/types/point";
 import type { PointParameter } from "@/types/point-parameter";
 import type { SubEnterprise } from "@/types/sub-enterprise";
+import type { Transporter } from "@/types/transporter";
 import type { User } from "@/types/user";
 
 const API_BASE_URL: string = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000/api";
@@ -79,6 +80,17 @@ interface SubEnterpriseApiResponse {
   sub_empreendimento: string;
   created_at: string;
   updated_at: string;
+}
+
+interface TransporterInput {
+  name: string;
+  address?: string;
+}
+
+interface TransporterApiResponse {
+  id_transportadora: string;
+  nome_trasportadora: string | null;
+  edereco: string | null;
 }
 
 interface ConditionInput {
@@ -230,6 +242,8 @@ interface ApiClient {
   updateEnterprise: (token: string, enterpriseId: string, input: Partial<EnterpriseInput>) => Promise<Enterprise>;
   deleteEnterprise: (token: string, enterpriseId: string) => Promise<void>;
   listSubEnterprises: (token: string, enterpriseId?: string) => Promise<SubEnterprise[]>;
+  listTransporters: (token: string) => Promise<Transporter[]>;
+  createTransporter: (token: string, input: TransporterInput) => Promise<Transporter>;
   listConditions: (token: string, enterpriseId?: string) => Promise<Condition[]>;
   getCondition: (token: string, conditionId: string) => Promise<Condition>;
   createCondition: (token: string, input: ConditionInput) => Promise<Condition>;
@@ -300,6 +314,14 @@ function mapSubEnterpriseResponse(input: SubEnterpriseApiResponse): SubEnterpris
     name: input.sub_empreendimento,
     createdAt: input.created_at,
     updatedAt: input.updated_at
+  };
+}
+
+function mapTransporterResponse(input: TransporterApiResponse): Transporter {
+  return {
+    id: input.id_transportadora,
+    name: input.nome_trasportadora ?? "",
+    address: input.edereco
   };
 }
 
@@ -469,6 +491,14 @@ function buildEnterprisePayload(input: Partial<EnterpriseInput>): Record<string,
   return filterUndefinedFields(payload);
 }
 
+function buildTransporterPayload(input: Partial<TransporterInput>): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    nome_trasportadora: input.name,
+    edereco: getOptionalValue(input.address)
+  };
+  return filterUndefinedFields(payload);
+}
+
 function buildConditionPayload(input: Partial<ConditionInput>): Record<string, unknown> {
   const payload: Record<string, unknown> = {
     id_emp: input.enterpriseId,
@@ -622,6 +652,23 @@ const apiClient: ApiClient = {
       token
     });
     return response.map(mapSubEnterpriseResponse);
+  },
+  listTransporters: async (token: string): Promise<Transporter[]> => {
+    const response: TransporterApiResponse[] = await httpClient.executeJsonRequest<TransporterApiResponse[]>({
+      url: buildUrl("/transportadoras/"),
+      method: "GET",
+      token
+    });
+    return response.map(mapTransporterResponse);
+  },
+  createTransporter: async (token: string, input: TransporterInput): Promise<Transporter> => {
+    const response: TransporterApiResponse = await httpClient.executeJsonRequest<TransporterApiResponse>({
+      url: buildUrl("/transportadoras/"),
+      method: "POST",
+      token,
+      body: buildTransporterPayload(input)
+    });
+    return mapTransporterResponse(response);
   },
   listConditions: async (token: string, enterpriseId?: string): Promise<Condition[]> => {
     const query: string = enterpriseId ? `?empreendimento_id=${enterpriseId}` : "";
