@@ -194,6 +194,16 @@ interface PointInput {
   reportPeriod?: string;
 }
 
+interface ParameterInput {
+  name: string;
+  className?: string;
+  value?: number;
+  unit?: string;
+  sign?: string;
+  condition?: string;
+  conditionValue?: number;
+}
+
 interface PointApiResponse {
   id_ponto: string;
   id_emp: string;
@@ -268,6 +278,8 @@ interface ApiClient {
   createActionPlanFollowUp: (token: string, planId: number, input: FollowUpInput) => Promise<FollowUp>;
   createPoint: (token: string, input: PointInput) => Promise<Point>;
   listParameters: (token: string, filters?: { classe?: string; parametro?: string }) => Promise<Parameter[]>;
+  createParameter: (token: string, input: ParameterInput) => Promise<Parameter>;
+  updateParameter: (token: string, parameterId: string, input: Partial<ParameterInput>) => Promise<Parameter>;
   listPointParameters: (token: string, pointId: string) => Promise<PointParameter[]>;
   createPointParameters: (token: string, input: RegParameterInput) => Promise<PointParameter[]>;
 }
@@ -565,6 +577,19 @@ function buildRegParameterPayload(input: RegParameterInput): Record<string, unkn
   };
 }
 
+function buildParameterPayload(input: Partial<ParameterInput>): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    parametro: input.name,
+    classe: getOptionalValue(input.className),
+    valor: input.value,
+    unidade: getOptionalValue(input.unit),
+    sinal: getOptionalValue(input.sign),
+    condicao: getOptionalValue(input.condition),
+    valor_condicao: input.conditionValue
+  };
+  return filterUndefinedFields(payload);
+}
+
 const apiClient: ApiClient = {
   registerUser: async (input: RegisterInput): Promise<User> => {
     const response: UserApiResponse = await httpClient.executeJsonRequest<UserApiResponse>({
@@ -828,6 +853,24 @@ const apiClient: ApiClient = {
       token
     });
     return response.map(mapParameterResponse);
+  },
+  createParameter: async (token: string, input: ParameterInput): Promise<Parameter> => {
+    const response: ParameterApiResponse = await httpClient.executeJsonRequest<ParameterApiResponse>({
+      url: buildUrl("/parametros/"),
+      method: "POST",
+      token,
+      body: buildParameterPayload(input)
+    });
+    return mapParameterResponse(response);
+  },
+  updateParameter: async (token: string, parameterId: string, input: Partial<ParameterInput>): Promise<Parameter> => {
+    const response: ParameterApiResponse = await httpClient.executeJsonRequest<ParameterApiResponse>({
+      url: buildUrl(`/parametros/${parameterId}`),
+      method: "PATCH",
+      token,
+      body: buildParameterPayload(input)
+    });
+    return mapParameterResponse(response);
   },
   listPointParameters: async (token: string, pointId: string): Promise<PointParameter[]> => {
     const response: RegParameterApiResponse[] = await httpClient.executeJsonRequest<RegParameterApiResponse[]>({
