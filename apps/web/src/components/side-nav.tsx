@@ -100,11 +100,6 @@ export function SideNav(): JSX.Element {
           );
         })}
       </nav>
-      <div style={{ marginTop: "auto", paddingTop: "32px" }}>
-        <Button type="button" variant="ghost" onClick={handleSignOut}>
-          {t("auth.logoutButton")}
-        </Button>
-      </div>
     </aside>
   );
 }
