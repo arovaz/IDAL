@@ -1,4 +1,4 @@
-from typing import List, Set
+from typing import List, Optional, Set
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -15,11 +15,16 @@ router = APIRouter(prefix="/reg-parametros", tags=["reg-parametros"])
 
 @router.get("/", response_model=List[RegParametroOut])
 def list_reg_parametros(
-    ponto_id: str,
+    ponto_id: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    skip: int = 0,
+    limit: int = 200,
 ) -> List[RegistroParametro]:
-    return db.query(RegistroParametro).filter(RegistroParametro.id_ponto == ponto_id).all()
+    query = db.query(RegistroParametro)
+    if ponto_id:
+        query = query.filter(RegistroParametro.id_ponto == ponto_id)
+    return query.offset(skip).limit(limit).all()
 
 
 @router.post("/", response_model=List[RegParametroOut], status_code=status.HTTP_201_CREATED)

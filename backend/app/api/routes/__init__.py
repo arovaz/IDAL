@@ -2,10 +2,12 @@ from fastapi import APIRouter
 
 from app.api.routes import (
     alerts,
+    aspectos_ambientais,
     auth,
     condicionantes,
     enterprises,
     health,
+    justificativas,
     laudos,
     parametros,
     plans,
@@ -30,3 +32,5 @@ api_router.include_router(alerts.router)
 api_router.include_router(plans.router)
 api_router.include_router(laudos.router)
 api_router.include_router(transportadoras.router)
+api_router.include_router(aspectos_ambientais.router)
+api_router.include_router(justificativas.router)

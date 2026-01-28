@@ -843,6 +843,25 @@ button:hover:not(:disabled) {
   width: min(1100px, 96vw);
 }
 
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.settings-tab {
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  background: rgba(11, 20, 16, 0.08);
+  color: rgba(11, 20, 16, 0.72);
+  box-shadow: none;
+}
+
+.settings-tab[data-active="true"] {
+  background: rgba(120, 190, 32, 0.18);
+  color: rgba(0, 99, 65, 1);
+}
+
 .settings-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
@@ -860,6 +879,12 @@ button:hover:not(:disabled) {
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
+}
+
+.settings-row-actions {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
 }
 
 .table-scroll {

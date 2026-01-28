@@ -3,6 +3,8 @@ import type { Condition } from "@/types/condition";
 import type { ConditionDocument } from "@/types/condition-document";
 import type { Enterprise } from "@/types/enterprise";
 import type { FollowUp } from "@/types/follow-up";
+import type { Aspect } from "@/types/aspect";
+import type { Justification } from "@/types/justification";
 import type { Parameter } from "@/types/parameter";
 import type { PlanAction, PlanCriticality, PlanStatus } from "@/types/plan-action";
 import type { Point } from "@/types/point";
@@ -241,6 +243,38 @@ interface RegParameterApiResponse {
   unidade: string;
 }
 
+interface AspectInput {
+  name: string;
+}
+
+interface AspectApiResponse {
+  id_aspecto: string;
+  aspecto_ambiental: string | null;
+  modificado_em: string | null;
+}
+
+interface JustificationInput {
+  enterpriseId: string;
+  regParameterId: string;
+  aspectId?: string;
+  collectedAt?: string;
+  justification?: string;
+  costCenter?: string;
+  parameter?: string;
+}
+
+interface JustificationApiResponse {
+  id_just: string;
+  id_cc: string | null;
+  parametro: string | null;
+  dt_coleta: string | null;
+  justificativa: string | null;
+  status_jus: string | null;
+  id_emp: string | null;
+  id_aspecto: string | null;
+  id_reg_parametro: string | null;
+}
+
 interface ApiClient {
   registerUser: (input: RegisterInput) => Promise<User>;
   loginUser: (input: LoginInput) => Promise<{ accessToken: string; tokenType: string }>;
@@ -282,6 +316,18 @@ interface ApiClient {
   updateParameter: (token: string, parameterId: string, input: Partial<ParameterInput>) => Promise<Parameter>;
   listPointParameters: (token: string, pointId: string) => Promise<PointParameter[]>;
   createPointParameters: (token: string, input: RegParameterInput) => Promise<PointParameter[]>;
+  listRegParameters: (token: string, pointId?: string) => Promise<PointParameter[]>;
+  listAspects: (token: string) => Promise<Aspect[]>;
+  createAspect: (token: string, input: AspectInput) => Promise<Aspect>;
+  updateAspect: (token: string, aspectId: string, input: Partial<AspectInput>) => Promise<Aspect>;
+  deleteAspect: (token: string, aspectId: string) => Promise<void>;
+  listJustifications: (
+    token: string,
+    filters?: { enterpriseId?: string; status?: string; regParameterId?: string }
+  ) => Promise<Justification[]>;
+  createJustification: (token: string, input: JustificationInput) => Promise<Justification>;
+  updateJustification: (token: string, justificationId: string, input: Partial<JustificationInput>) => Promise<Justification>;
+  deleteJustification: (token: string, justificationId: string) => Promise<void>;
 }
 
 function buildUrl(path: string): string {
@@ -472,6 +518,28 @@ function mapPointParameterResponse(input: RegParameterApiResponse): PointParamet
   };
 }
 
+function mapAspectResponse(input: AspectApiResponse): Aspect {
+  return {
+    id: input.id_aspecto,
+    name: input.aspecto_ambiental ?? "",
+    modifiedAt: input.modificado_em ?? null
+  };
+}
+
+function mapJustificationResponse(input: JustificationApiResponse): Justification {
+  return {
+    id: input.id_just,
+    costCenter: input.id_cc,
+    parameter: input.parametro,
+    collectedAt: input.dt_coleta,
+    justification: input.justificativa,
+    status: input.status_jus,
+    enterpriseId: input.id_emp,
+    aspectId: input.id_aspecto,
+    regParameterId: input.id_reg_parametro
+  };
+}
+
 function filterUndefinedFields(input: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
 }
@@ -586,6 +654,23 @@ function buildParameterPayload(input: Partial<ParameterInput>): Record<string, u
     sinal: getOptionalValue(input.sign),
     condicao: getOptionalValue(input.condition),
     valor_condicao: input.conditionValue
+  };
+  return filterUndefinedFields(payload);
+}
+
+function buildAspectPayload(input: Partial<AspectInput>): Record<string, unknown> {
+  return filterUndefinedFields({ aspecto_ambiental: input.name });
+}
+
+function buildJustificationPayload(input: Partial<JustificationInput>): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    id_emp: input.enterpriseId,
+    id_reg_parametro: input.regParameterId,
+    id_aspecto: input.aspectId,
+    dt_coleta: getOptionalValue(input.collectedAt),
+    justificativa: input.justification,
+    id_cc: input.costCenter,
+    parametro: input.parameter
   };
   return filterUndefinedFields(payload);
 }
@@ -888,6 +973,99 @@ const apiClient: ApiClient = {
       body: buildRegParameterPayload(input)
     });
     return response.map(mapPointParameterResponse);
+  },
+  listRegParameters: async (token: string, pointId?: string): Promise<PointParameter[]> => {
+    const query = pointId ? `?ponto_id=${pointId}` : "";
+    const response: RegParameterApiResponse[] = await httpClient.executeJsonRequest<RegParameterApiResponse[]>({
+      url: buildUrl(`/reg-parametros/${query}`),
+      method: "GET",
+      token
+    });
+    return response.map(mapPointParameterResponse);
+  },
+  listAspects: async (token: string): Promise<Aspect[]> => {
+    const response: AspectApiResponse[] = await httpClient.executeJsonRequest<AspectApiResponse[]>({
+      url: buildUrl("/aspectos-ambientais/"),
+      method: "GET",
+      token
+    });
+    return response.map(mapAspectResponse);
+  },
+  createAspect: async (token: string, input: AspectInput): Promise<Aspect> => {
+    const response: AspectApiResponse = await httpClient.executeJsonRequest<AspectApiResponse>({
+      url: buildUrl("/aspectos-ambientais/"),
+      method: "POST",
+      token,
+      body: buildAspectPayload(input)
+    });
+    return mapAspectResponse(response);
+  },
+  updateAspect: async (token: string, aspectId: string, input: Partial<AspectInput>): Promise<Aspect> => {
+    const response: AspectApiResponse = await httpClient.executeJsonRequest<AspectApiResponse>({
+      url: buildUrl(`/aspectos-ambientais/${aspectId}`),
+      method: "PATCH",
+      token,
+      body: buildAspectPayload(input)
+    });
+    return mapAspectResponse(response);
+  },
+  deleteAspect: async (token: string, aspectId: string): Promise<void> => {
+    await httpClient.executeJsonRequest<void>({
+      url: buildUrl(`/aspectos-ambientais/${aspectId}`),
+      method: "DELETE",
+      token
+    });
+  },
+  listJustifications: async (
+    token: string,
+    filters?: { enterpriseId?: string; status?: string; regParameterId?: string }
+  ): Promise<Justification[]> => {
+    const params = new URLSearchParams();
+    if (filters?.enterpriseId) {
+      params.append("id_emp", filters.enterpriseId);
+    }
+    if (filters?.status) {
+      params.append("status_jus", filters.status);
+    }
+    if (filters?.regParameterId) {
+      params.append("id_reg_parametro", filters.regParameterId);
+    }
+    const query = params.toString();
+    const response: JustificationApiResponse[] = await httpClient.executeJsonRequest<JustificationApiResponse[]>({
+      url: buildUrl(`/justificativas/${query ? `?${query}` : ""}`),
+      method: "GET",
+      token
+    });
+    return response.map(mapJustificationResponse);
+  },
+  createJustification: async (token: string, input: JustificationInput): Promise<Justification> => {
+    const response: JustificationApiResponse = await httpClient.executeJsonRequest<JustificationApiResponse>({
+      url: buildUrl("/justificativas/"),
+      method: "POST",
+      token,
+      body: buildJustificationPayload(input)
+    });
+    return mapJustificationResponse(response);
+  },
+  updateJustification: async (
+    token: string,
+    justificationId: string,
+    input: Partial<JustificationInput>
+  ): Promise<Justification> => {
+    const response: JustificationApiResponse = await httpClient.executeJsonRequest<JustificationApiResponse>({
+      url: buildUrl(`/justificativas/${justificationId}`),
+      method: "PATCH",
+      token,
+      body: buildJustificationPayload(input)
+    });
+    return mapJustificationResponse(response);
+  },
+  deleteJustification: async (token: string, justificationId: string): Promise<void> => {
+    await httpClient.executeJsonRequest<void>({
+      url: buildUrl(`/justificativas/${justificationId}`),
+      method: "DELETE",
+      token
+    });
   }
 };
 

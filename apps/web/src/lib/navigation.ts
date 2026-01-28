@@ -24,6 +24,15 @@ const navigationItems: NavigationItem[] = [
       { type: "link", labelKey: "nav.points", href: "/pontos" }
     ]
   },
+  {
+    type: "group",
+    labelKey: "nav.assessments",
+    children: [
+      { type: "link", labelKey: "nav.selfMonitoring", href: "/avaliacoes/automonitoramento" },
+      { type: "link", labelKey: "nav.justifications", href: "/avaliacoes/justificativas" },
+      { type: "link", labelKey: "nav.nonconformities", href: "/avaliacoes/inconformidades" }
+    ]
+  },
   { type: "link", labelKey: "nav.actionPlans", href: "/planos-acao" },
   { type: "link", labelKey: "nav.profile", href: "/profile" }
 ];

@@ -12,3 +12,5 @@ from app.models.reg_parametro import RegistroParametro  # noqa: F401
 from app.models.plan_acao import PlanoAcao  # noqa: F401
 from app.models.follow_up import FollowUp  # noqa: F401
 from app.models.transportadora import Transportadora  # noqa: F401
+from app.models.aspecto_amb import AspectoAmbiental  # noqa: F401
+from app.models.justificativa import Justificativa  # noqa: F401
