@@ -14,3 +14,10 @@ from app.models.follow_up import FollowUp  # noqa: F401
 from app.models.transportadora import Transportadora  # noqa: F401
 from app.models.aspecto_amb import AspectoAmbiental  # noqa: F401
 from app.models.justificativa import Justificativa  # noqa: F401
+
+# SQLite não suporta schema; remove para compatibilidade
+from app.core.config import settings
+
+if settings.database_url.startswith("sqlite"):
+    for table in Base.metadata.tables.values():
+        table.schema = None
